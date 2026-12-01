@@ -1,0 +1,202 @@
+{
+  "model_name": "Gradient Boosting",
+  "threshold": 0.5873,
+  "trained_at": "2026-12-01T05:33:17+00:00",
+  "training_rows": 7043,
+  "churn_rate": 0.2654,
+  "sklearn_version": "1.9.1",
+  "python_version": "3.12.3",
+  "options": {
+    "SeniorCitizen": [
+      "No",
+      "Yes"
+    ],
+    "Partner": [
+      "No",
+      "Yes"
+    ],
+    "Dependents": [
+      "No",
+      "Yes"
+    ],
+    "PhoneService": [
+      "No",
+      "Yes"
+    ],
+    "MultipleLines": [
+      "No",
+      "No phone service",
+      "Yes"
+    ],
+    "InternetService": [
+      "DSL",
+      "Fiber optic",
+      "No"
+    ],
+    "OnlineSecurity": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "OnlineBackup": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "DeviceProtection": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "TechSupport": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "StreamingTV": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "StreamingMovies": [
+      "No",
+      "No internet service",
+      "Yes"
+    ],
+    "Contract": [
+      "Month-to-month",
+      "One year",
+      "Two year"
+    ],
+    "PaperlessBilling": [
+      "No",
+      "Yes"
+    ],
+    "PaymentMethod": [
+      "Bank transfer (automatic)",
+      "Credit card (automatic)",
+      "Electronic check",
+      "Mailed check"
+    ]
+  },
+  "numeric_ranges": {
+    "tenure": {
+      "min": 0.0,
+      "max": 72.0
+    },
+    "MonthlyCharges": {
+      "min": 18.25,
+      "max": 118.75
+    }
+  },
+  "comparison": {
+    "Logistic Regression": {
+      "cv_roc_auc": 0.8451,
+      "best_params": {
+        "C": 5
+      }
+    },
+    "Random Forest": {
+      "cv_roc_auc": 0.8451,
+      "best_params": {
+        "max_depth": 10,
+        "min_samples_leaf": 15
+      }
+    },
+    "Gradient Boosting": {
+      "cv_roc_auc": 0.8492,
+      "best_params": {
+        "l2_regularization": 10.0,
+        "learning_rate": 0.03,
+        "max_iter": 150,
+        "max_leaf_nodes": 8
+      }
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.7821,
+    "precision": 0.5702,
+    "recall": 0.7273,
+    "f1": 0.6392,
+    "roc_auc": 0.8482,
+    "pr_auc": 0.6589,
+    "majority_baseline_accuracy": 0.7346,
+    "confusion_matrix": {
+      "tn": 830,
+      "fp": 205,
+      "fn": 102,
+      "tp": 272
+    },
+    "test_rows": 1409
+  },
+  "feature_importance": [
+    {
+      "feature": "Contract",
+      "importance": 0.089
+    },
+    {
+      "feature": "tenure",
+      "importance": 0.0616
+    },
+    {
+      "feature": "InternetService",
+      "importance": 0.0119
+    },
+    {
+      "feature": "OnlineSecurity",
+      "importance": 0.0071
+    },
+    {
+      "feature": "MonthlyCharges",
+      "importance": 0.0049
+    },
+    {
+      "feature": "TechSupport",
+      "importance": 0.0044
+    },
+    {
+      "feature": "PaymentMethod",
+      "importance": 0.0034
+    },
+    {
+      "feature": "StreamingMovies",
+      "importance": 0.0027
+    },
+    {
+      "feature": "PaperlessBilling",
+      "importance": 0.0026
+    },
+    {
+      "feature": "MultipleLines",
+      "importance": 0.0016
+    },
+    {
+      "feature": "SeniorCitizen",
+      "importance": 0.0006
+    },
+    {
+      "feature": "Dependents",
+      "importance": 0.0002
+    },
+    {
+      "feature": "PhoneService",
+      "importance": 0.0002
+    },
+    {
+      "feature": "OnlineBackup",
+      "importance": 0.0002
+    },
+    {
+      "feature": "Partner",
+      "importance": 0.0
+    },
+    {
+      "feature": "DeviceProtection",
+      "importance": -0.0001
+    },
+    {
+      "feature": "StreamingTV",
+      "importance": -0.0003
+    }
+  ]
+}

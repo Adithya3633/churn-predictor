@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Churn Predictor</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>Customer Churn Predictor</h1>
+  <p>Enter a telecom customer's details to estimate the chance they will leave.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Customer details</h2>
+    <form id="f">
+      <div class="grid">
+        <label>Tenure (months)<input type="number" name="tenure" min="0" max="120" value="12" required></label>
+        <label>Monthly charges ($)<input type="number" name="MonthlyCharges" min="0" max="500" step="0.01" value="70" required></label>
+        {% for key, vals in options.items() %}
+        <label>{{ labels[key] }}
+          <select name="{{ key }}">
+            {% for v in vals %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endfor %}
+      </div>
+      <button type="submit">Predict churn risk</button>
+    </form>
+  </section>
+
+  <aside>
+    <section class="card" id="result" hidden>
+      <h2>Prediction</h2>
+      <div class="gauge"><div id="bar"></div></div>
+      <p class="big"><span id="pct"></span> churn probability</p>
+      <p id="badge" class="badge"></p>
+      <p id="msg" class="muted"></p>
+    </section>
+    <section class="card">
+      <h2>About the model</h2>
+      <p class="muted">{{ meta.model_name }} trained on {{ meta.training_rows }} customers (Kaggle Telco Churn).</p>
+      <table>
+        <tr><td>ROC-AUC</td><td>{{ metrics.roc_auc }}</td></tr>
+        <tr><td>Recall (churners caught)</td><td>{{ metrics.recall }}</td></tr>
+        <tr><td>Precision</td><td>{{ metrics.precision }}</td></tr>
+        <tr><td>F1</td><td>{{ metrics.f1 }}</td></tr>
+      </table>
+      <p class="muted small">Metrics are from a held-out 20% test set.</p>
+      <h3>Most influential inputs</h3>
+      <ol class="small">{% for d in importance %}<li>{{ d.feature }}</li>{% endfor %}</ol>
+    </section>
+  </aside>
+</main>
+<footer>API: <code>POST /predict</code> (JSON) &middot; <code>GET /health</code> &middot; <code>GET /model-info</code></footer>
+<script>
+const f = document.getElementById('f');
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(f).entries());
+  const res = await fetch('/predict', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+  const out = await res.json();
+  const box = document.getElementById('result'); box.hidden = false;
+  if (!res.ok) { document.getElementById('pct').textContent = '—'; document.getElementById('msg').textContent = (out.details||[out.error]).join('; '); return; }
+  const p = out.churn_probability * 100;
+  document.getElementById('pct').textContent = p.toFixed(1) + '%';
+  document.getElementById('bar').style.width = Math.min(p, 100) + '%';
+  const b = document.getElementById('badge');
+  b.textContent = out.risk_level + ' risk'; b.className = 'badge ' + out.risk_level.toLowerCase();
+  document.getElementById('msg').textContent = out.will_churn
+    ? 'Flagged as likely to churn (decision threshold ' + (out.threshold*100).toFixed(0) + '%). Consider a retention offer.'
+    : 'Not flagged as likely to churn.';
+});
+</script>
+</body>
+</html>
