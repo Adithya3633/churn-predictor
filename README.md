@@ -1,4 +1,19 @@
-# Customer Churn Predictor
+# ChurnIQ — Customer Churn Predictor
+
+> **Live demo:** [Launch ChurnIQ](https://churn-predictor-tp2e.onrender.com/) ·
+> [Health check](https://churn-predictor-tp2e.onrender.com/health)
+
+<p align="center">
+  <a href="https://churn-predictor-tp2e.onrender.com/">
+    <img src="docs/screenshots/single-score-desktop.png" width="32%" alt="Single-customer churn scoring screen">
+  </a>
+  <a href="https://churn-predictor-tp2e.onrender.com/batch">
+    <img src="docs/screenshots/batch-scoring-desktop.png" width="32%" alt="Batch CSV scoring screen">
+  </a>
+  <a href="https://churn-predictor-tp2e.onrender.com/impact">
+    <img src="docs/screenshots/business-impact-desktop.png" width="32%" alt="Campaign business impact calculator">
+  </a>
+</p>
 
 End-to-end machine learning project: predicts whether a telecom customer will cancel their
 service. Trained on the Kaggle **Telco Customer Churn** dataset (7,043 customers) and served
