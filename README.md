@@ -62,6 +62,23 @@ pip install -r requirements-train.txt
 python -m churn.train --data data/telco_churn.csv
 ```
 
+## Customer workflows
+
+- **Single score:** enter one customer profile to see estimated churn probability, model-wide
+  signals, one-input-at-a-time what-if scenarios, and cautious retention ideas. What-if results
+  describe model sensitivity, not causal effects.
+- **Batch scoring:** upload a UTF-8 CSV with the model's 17 input columns. `customerID` is
+  optional; other extra columns (including `gender`, `TotalCharges` and `Churn`) are ignored.
+  The original Kaggle `SeniorCitizen` values (`0`/`1`) are accepted as well as `No`/`Yes`.
+  The app ranks valid rows, reports invalid rows, and downloads a compact results CSV. Uploads
+  are limited to 5 MB and 10,000 rows and are not retained by the app.
+- **Business impact:** explore a risk threshold using precision and recall measured on the
+  held-out test set. The estimate uses the test-set churn rate and explicitly shows the campaign
+  cost and revenue-retention assumptions entered by the user; it is not a financial forecast.
+
+The public demo is unauthenticated. Use synthetic or de-identified data only; do not upload
+customer names, contact details, account numbers, or other personal information.
+
 ## API
 
 ```bash
@@ -74,7 +91,9 @@ curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -
 ```
 
 Response: `{"churn_probability":0.8613,"risk_level":"High","threshold":0.5873,"will_churn":true}`
-Other routes: `GET /health`, `GET /model-info`.
+Other routes: `POST /explain`, `POST /what-if`, `POST /api/batch-score` (multipart CSV),
+`POST /api/impact-estimate` (JSON), `GET /batch/template.csv`, `GET /health`, and
+`GET /model-info`.
 
 ## Deploy
 

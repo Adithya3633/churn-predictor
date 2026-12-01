@@ -1,77 +1,404 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Customer Churn Predictor</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>ChurnIQ — Customer intelligence</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<header>
-  <h1>Customer Churn Predictor</h1>
-  <p>Enter a telecom customer's details to estimate the chance they will leave.</p>
-</header>
-<main>
-  <section class="card">
-    <h2>Customer details</h2>
-    <form id="f">
-      <div class="grid">
-        <label>Tenure (months)<input type="number" name="tenure" min="0" max="120" value="12" required></label>
-        <label>Monthly charges ($)<input type="number" name="MonthlyCharges" min="0" max="500" step="0.01" value="70" required></label>
-        {% for key, vals in options.items() %}
-        <label>{{ labels[key] }}
-          <select name="{{ key }}">
-            {% for v in vals %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
-          </select>
-        </label>
-        {% endfor %}
-      </div>
-      <button type="submit">Predict churn risk</button>
-    </form>
-  </section>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ChurnIQ home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4.5 17.5V12m5 5.5V7m5 10.5v-8m5 8V4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-name">churn<span>iq</span></span>
+    </a>
+    <div class="topbar-right">
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a class="primary-nav-link primary-nav-link--active" href="/">Single score</a>
+        <a class="primary-nav-link" href="/batch">Batch scoring</a>
+        <a class="primary-nav-link" href="/impact">Business impact</a>
+      </nav>
+      <span class="status-pill"><span></span> Model online</span>
+      <span class="avatar" aria-label="Customer success">CS</span>
+    </div>
+  </header>
 
-  <aside>
-    <section class="card" id="result" hidden>
-      <h2>Prediction</h2>
-      <div class="gauge"><div id="bar"></div></div>
-      <p class="big"><span id="pct"></span> churn probability</p>
-      <p id="badge" class="badge"></p>
-      <p id="msg" class="muted"></p>
+  <main class="dashboard">
+    <section class="hero">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-line"></span> PREDICTIVE ANALYTICS</p>
+        <h1>Keep the customers<br>who <span>matter most.</span></h1>
+        <p class="hero-copy">Understand churn risk early and give your team a head start on meaningful retention.</p>
+      </div>
+      <div class="hero-model">
+        <span class="model-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 3.5 14.2 9l5.8 2.2-5.8 2.1L12 19l-2.2-5.7L4 11.2 9.8 9 12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <div>
+          <span class="model-caption">POWERED BY</span>
+          <strong>{{ meta.model_name }}</strong>
+        </div>
+      </div>
     </section>
-    <section class="card">
-      <h2>About the model</h2>
-      <p class="muted">{{ meta.model_name }} trained on {{ meta.training_rows }} customers (Kaggle Telco Churn).</p>
-      <table>
-        <tr><td>ROC-AUC</td><td>{{ metrics.roc_auc }}</td></tr>
-        <tr><td>Recall (churners caught)</td><td>{{ metrics.recall }}</td></tr>
-        <tr><td>Precision</td><td>{{ metrics.precision }}</td></tr>
-        <tr><td>F1</td><td>{{ metrics.f1 }}</td></tr>
-      </table>
-      <p class="muted small">Metrics are from a held-out 20% test set.</p>
-      <h3>Most influential inputs</h3>
-      <ol class="small">{% for d in importance %}<li>{{ d.feature }}</li>{% endfor %}</ol>
+
+    <section class="metric-strip" aria-label="Model performance">
+      <article class="metric-card">
+        <span class="metric-icon metric-icon--violet" aria-hidden="true">↗</span>
+        <div><p>ROC-AUC</p><strong>{{ "%.1f"|format(metrics.roc_auc * 100) }}<small>%</small></strong></div>
+        <span class="metric-note">Model quality</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon metric-icon--blue" aria-hidden="true">◎</span>
+        <div><p>Churners caught</p><strong>{{ "%.1f"|format(metrics.recall * 100) }}<small>%</small></strong></div>
+        <span class="metric-note">Recall</span>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon metric-icon--mint" aria-hidden="true">✓</span>
+        <div><p>Prediction precision</p><strong>{{ "%.1f"|format(metrics.precision * 100) }}<small>%</small></strong></div>
+        <span class="metric-note">Precision</span>
+      </article>
+      <article class="metric-card metric-card--sample">
+        <span class="metric-icon metric-icon--amber" aria-hidden="true">◈</span>
+        <div><p>Customers analyzed</p><strong>{{ "{:,}".format(meta.training_rows) }}</strong></div>
+        <span class="metric-note">Training dataset</span>
+      </article>
     </section>
-  </aside>
-</main>
-<footer>API: <code>POST /predict</code> (JSON) &middot; <code>GET /health</code> &middot; <code>GET /model-info</code></footer>
-<script>
-const f = document.getElementById('f');
-f.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const data = Object.fromEntries(new FormData(f).entries());
-  const res = await fetch('/predict', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
-  const out = await res.json();
-  const box = document.getElementById('result'); box.hidden = false;
-  if (!res.ok) { document.getElementById('pct').textContent = '—'; document.getElementById('msg').textContent = (out.details||[out.error]).join('; '); return; }
-  const p = out.churn_probability * 100;
-  document.getElementById('pct').textContent = p.toFixed(1) + '%';
-  document.getElementById('bar').style.width = Math.min(p, 100) + '%';
-  const b = document.getElementById('badge');
-  b.textContent = out.risk_level + ' risk'; b.className = 'badge ' + out.risk_level.toLowerCase();
-  document.getElementById('msg').textContent = out.will_churn
-    ? 'Flagged as likely to churn (decision threshold ' + (out.threshold*100).toFixed(0) + '%). Consider a retention offer.'
-    : 'Not flagged as likely to churn.';
-});
-</script>
+
+    <div class="workspace-grid">
+      <section class="card form-card">
+        <div class="card-heading">
+          <div>
+            <span class="section-index">01 <span> / CUSTOMER PROFILE</span></span>
+            <h2>Build a customer profile</h2>
+            <p class="card-subtitle">Enter account details to get an instant risk assessment.</p>
+          </div>
+          <span class="required-note"><span>*</span> Required</span>
+        </div>
+
+        <form id="customer-form">
+          <div class="form-section">
+            <div class="form-section-heading">
+              <span class="section-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 8a7 7 0 0 0-14 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </span>
+              <div><h3>Account overview</h3><p>Customer tenure and monthly spend</p></div>
+            </div>
+            <div class="field-grid field-grid--two">
+              <label class="field" for="tenure">
+                <span>Tenure <span class="field-unit">(months)</span><span class="required-mark">*</span></span>
+                <input id="tenure" type="number" name="tenure" min="0" max="120" value="12" required>
+              </label>
+              <label class="field" for="monthly-charges">
+                <span>Monthly charges <span class="field-unit">($)</span><span class="required-mark">*</span></span>
+                <div class="input-prefix"><span>$</span><input id="monthly-charges" type="number" name="MonthlyCharges" min="0" max="500" step="0.01" value="70" required></div>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-heading">
+              <span class="section-icon section-icon--blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H6.4A3.4 3.4 0 0 0 3 18.4V20m6.5-9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5 1a3 3 0 0 0 0-6m1 9h.6a3.4 3.4 0 0 1 3.4 3.4V20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </span>
+              <div><h3>Customer details</h3><p>A little context goes a long way</p></div>
+            </div>
+            <div class="field-grid">
+              {% for key in ["SeniorCitizen", "Partner", "Dependents"] %}
+              <label class="field" for="field-{{ key }}">
+                <span>{{ labels[key] }}</span>
+                <select id="field-{{ key }}" name="{{ key }}">
+                  {% for v in options[key] %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+                </select>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="form-section form-section--last">
+            <div class="form-section-heading">
+              <span class="section-icon section-icon--amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4.5 8.5 7.5 4 7.5-4M12 12.5V20" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              </span>
+              <div><h3>Services &amp; billing</h3><p>Plan, services and payment preferences</p></div>
+            </div>
+            <div class="field-grid">
+              {% for key in ["PhoneService", "MultipleLines", "InternetService", "OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies", "Contract", "PaperlessBilling", "PaymentMethod"] %}
+              <label class="field" for="field-{{ key }}">
+                <span>{{ labels[key] }}</span>
+                <select id="field-{{ key }}" name="{{ key }}">
+                  {% for v in options[key] %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+                </select>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <p><span class="privacy-icon" aria-hidden="true">✓</span> Customer profile is not stored</p>
+            <button type="submit" id="predict-button">
+              <span class="button-label">Run prediction</span>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="insights-column">
+        <section class="card result-card" id="result" aria-live="polite">
+          <div class="result-topline">
+            <span class="section-index">02 <span> / RISK ASSESSMENT</span></span>
+            <span class="result-sparkle" aria-hidden="true">✳</span>
+          </div>
+          <h2>Prediction result</h2>
+          <div class="result-empty" id="result-empty">
+            <div class="empty-illustration" aria-hidden="true">
+              <svg viewBox="0 0 100 82" fill="none">
+                <rect x="15" y="15" width="70" height="55" rx="9" fill="#F1F0FF"/>
+                <path d="M28 52.5 39 42l9 7 17-19" stroke="#7668E8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="65" cy="30" r="4" fill="#7668E8"/>
+                <path d="M27 60h46" stroke="#D8D5F9" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="78" cy="17" r="8" fill="#E4F6F1"/><path d="m75 17 2 2 4-4" stroke="#1D9B79" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h3>Your insight starts here</h3>
+            <p>Complete the customer profile and run a prediction to see their churn risk.</p>
+          </div>
+          <div class="result-content" id="result-content" hidden>
+            <div class="risk-score">
+              <div><span class="result-label">CHURN PROBABILITY</span><strong id="pct">—</strong></div>
+              <span id="badge" class="badge"></span>
+            </div>
+            <div class="gauge" role="progressbar" aria-label="Churn probability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="bar"></div>
+            </div>
+            <div class="gauge-scale"><span>Low risk</span><span>High risk</span></div>
+            <div class="result-message" id="msg"></div>
+            <div class="threshold-note">Decision threshold <strong id="threshold">—</strong></div>
+            <section class="why-panel" id="why-panel" hidden>
+              <div class="why-heading">
+                <h3>Why this score?</h3>
+                <span>MODEL SENSITIVITY</span>
+              </div>
+              <p class="why-intro">The model-wide signals and the one-field scenarios below describe patterns it learned, not causes.</p>
+              <div class="driver-chips" id="local-drivers"></div>
+              <div class="scenario-list" id="scenario-list"></div>
+              <div class="recommendation-box">
+                <strong>Ideas to consider</strong>
+                <ul id="recommendation-list"></ul>
+              </div>
+              <p class="explanation-note" id="explanation-note"></p>
+            </section>
+          </div>
+          <div class="result-error" id="result-error" role="alert" hidden></div>
+        </section>
+
+        <section class="card model-card">
+          <div class="model-card-heading">
+            <div>
+              <span class="section-index">MODEL SNAPSHOT</span>
+              <h2>Behind the prediction</h2>
+            </div>
+            <span class="mini-model-icon" aria-hidden="true">✦</span>
+          </div>
+          <p class="model-description">{{ meta.model_name }} learns from patterns across {{ "{:,}".format(meta.training_rows) }} telecom customer records.</p>
+          <div class="model-divider"></div>
+          <h3 class="drivers-title">Top signals in this model</h3>
+          <ol class="driver-list">
+            {% for d in importance %}
+            <li><span class="driver-rank">{{ "%02d"|format(loop.index) }}</span><span>{{ d.feature }}</span><span class="driver-dot"></span></li>
+            {% endfor %}
+          </ol>
+          <p class="model-footnote"><span aria-hidden="true">ⓘ</span> Estimates support decisions — they don't guarantee outcomes.</p>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="page-footer">
+      <span>ChurnIQ <span class="footer-divider">/</span> Customer intelligence</span>
+      <span>API <code>POST /predict</code> <span class="footer-divider">·</span> <code>GET /health</code></span>
+    </footer>
+  </main>
+
+  <script>
+    const form = document.getElementById('customer-form');
+    const button = document.getElementById('predict-button');
+    const buttonLabel = button.querySelector('.button-label');
+    const emptyState = document.getElementById('result-empty');
+    const resultContent = document.getElementById('result-content');
+    const errorBox = document.getElementById('result-error');
+    const gauge = document.querySelector('.gauge[role="progressbar"]');
+    const whyPanel = document.getElementById('why-panel');
+    const labels = {{ labels|tojson }};
+    const internetAddonFields = [
+      'OnlineSecurity', 'OnlineBackup', 'DeviceProtection', 'TechSupport',
+      'StreamingTV', 'StreamingMovies'
+    ];
+
+    function configureServiceOptions() {
+      const multipleLines = form.elements.MultipleLines;
+      const noPhoneService = form.elements.PhoneService.value === 'No';
+      Array.from(multipleLines.options).forEach((option) => {
+        option.disabled = noPhoneService
+          ? option.value !== 'No phone service'
+          : option.value === 'No phone service';
+      });
+      if (noPhoneService) {
+        multipleLines.value = 'No phone service';
+      } else if (multipleLines.value === 'No phone service') {
+        multipleLines.value = 'No';
+      }
+
+      const noInternetService = form.elements.InternetService.value === 'No';
+      internetAddonFields.forEach((field) => {
+        const select = form.elements[field];
+        Array.from(select.options).forEach((option) => {
+          option.disabled = noInternetService
+            ? option.value !== 'No internet service'
+            : option.value === 'No internet service';
+        });
+        if (noInternetService) {
+          select.value = 'No internet service';
+        } else if (select.value === 'No internet service') {
+          select.value = 'No';
+        }
+      });
+    }
+
+    form.elements.PhoneService.addEventListener('change', configureServiceOptions);
+    form.elements.InternetService.addEventListener('change', configureServiceOptions);
+    configureServiceOptions();
+
+    async function updateExplanation(profile) {
+      whyPanel.hidden = false;
+      document.getElementById('scenario-list').textContent = 'Checking one-field alternatives…';
+      try {
+        const response = await fetch('/explain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(profile)
+        });
+        const output = await response.json();
+        if (!response.ok) {
+          throw new Error((output.details || [output.error || 'Could not load model sensitivity.']).join('; '));
+        }
+
+        const drivers = document.getElementById('local-drivers');
+        drivers.replaceChildren();
+        output.global_drivers.forEach((driver) => {
+          const chip = document.createElement('span');
+          chip.textContent = labels[driver.feature] || driver.feature;
+          drivers.appendChild(chip);
+        });
+
+        const scenarios = document.getElementById('scenario-list');
+        scenarios.replaceChildren();
+        if (!output.scenarios.length) {
+          scenarios.textContent = 'No tested one-field alternative changed this estimate.';
+        }
+        output.scenarios.forEach((scenario) => {
+          const row = document.createElement('div');
+          row.className = 'scenario-row';
+          const copy = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = (labels[scenario.feature] || scenario.feature) + ': ' +
+            scenario.current + ' → ' + scenario.alternative;
+          const delta = document.createElement('span');
+          const points = scenario.probability_delta * 100;
+          delta.textContent = points > 0 ? '+' + points.toFixed(1) + ' pts' : points.toFixed(1) + ' pts';
+          delta.className = points < 0 ? 'scenario-delta scenario-delta--down' : 'scenario-delta';
+          copy.append(title, delta);
+          const compare = document.createElement('button');
+          compare.type = 'button';
+          compare.className = 'scenario-compare';
+          compare.textContent = 'Compare';
+          compare.addEventListener('click', async () => {
+            compare.disabled = true;
+            try {
+              const comparison = await fetch('/what-if', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ profile, changes: { [scenario.feature]: scenario.alternative } })
+              });
+              const result = await comparison.json();
+              if (!comparison.ok) {
+                throw new Error((result.details || [result.error || 'Could not compare scenario.']).join('; '));
+              }
+              compare.textContent = (result.baseline.churn_probability * 100).toFixed(1) + '% → ' +
+                (result.scenario.churn_probability * 100).toFixed(1) + '%';
+            } catch (error) {
+              compare.textContent = 'Compare failed';
+              compare.title = error.message;
+            } finally {
+              compare.disabled = false;
+            }
+          });
+          row.append(copy, compare);
+          scenarios.appendChild(row);
+        });
+
+        const recommendations = document.getElementById('recommendation-list');
+        recommendations.replaceChildren();
+        output.recommendations.forEach((recommendation) => {
+          const item = document.createElement('li');
+          item.textContent = recommendation;
+          recommendations.appendChild(item);
+        });
+        document.getElementById('explanation-note').textContent = output.explanation_note;
+      } catch (error) {
+        document.getElementById('scenario-list').textContent = error.message;
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      button.classList.add('is-loading');
+      buttonLabel.textContent = 'Analyzing customer…';
+      errorBox.hidden = true;
+      try {
+        const data = Object.fromEntries(new FormData(form).entries());
+        const response = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const output = await response.json();
+        if (!response.ok) {
+          const details = output.details || [output.error || 'The prediction could not be completed.'];
+          throw new Error(details.join('; '));
+        }
+
+        emptyState.hidden = true;
+        resultContent.hidden = false;
+        const probability = output.churn_probability * 100;
+        document.getElementById('pct').textContent = probability.toFixed(1) + '%';
+        document.getElementById('bar').style.width = Math.min(probability, 100) + '%';
+        gauge.setAttribute('aria-valuenow', probability.toFixed(0));
+        const badge = document.getElementById('badge');
+        badge.textContent = output.risk_level + ' risk';
+        badge.className = 'badge badge--' + output.risk_level.toLowerCase();
+        document.getElementById('threshold').textContent = (output.threshold * 100).toFixed(0) + '%';
+        document.getElementById('msg').textContent = output.will_churn
+          ? 'This customer is flagged as likely to churn. Consider a timely, personalized retention offer.'
+          : 'This customer is not currently flagged as likely to churn. Keep delivering a great experience.';
+        await updateExplanation(data);
+      } catch (error) {
+        errorBox.textContent = error.message || 'Something went wrong while contacting the prediction service.';
+        errorBox.hidden = false;
+      } finally {
+        button.disabled = false;
+        button.classList.remove('is-loading');
+        buttonLabel.textContent = 'Run prediction';
+      }
+    });
+  </script>
 </body>
 </html>

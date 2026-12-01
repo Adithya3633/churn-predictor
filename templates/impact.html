@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Business impact — ChurnIQ</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ChurnIQ home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 17.5V12m5 5.5V7m5 10.5v-8m5 8V4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      <span class="brand-name">churn<span>iq</span></span>
+    </a>
+    <div class="topbar-right">
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a class="primary-nav-link" href="/">Single score</a>
+        <a class="primary-nav-link" href="/batch">Batch scoring</a>
+        <a class="primary-nav-link primary-nav-link--active" href="/impact">Business impact</a>
+      </nav>
+      <span class="status-pill"><span></span> Model online</span>
+    </div>
+  </header>
+
+  <main class="dashboard page-dashboard">
+    <section class="page-hero impact-hero">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-line"></span> RETENTION ECONOMICS</p>
+        <h1>Make the numbers<br><span>work for you.</span></h1>
+        <p class="hero-copy">Explore how your targeting threshold and retention assumptions change the potential value of a campaign.</p>
+      </div>
+      <div class="hero-model">
+        <span class="model-icon" aria-hidden="true">↗</span>
+        <div><span class="model-caption">MODEL</span><strong>{{ meta.model_name }}</strong></div>
+      </div>
+    </section>
+
+    <section class="impact-layout">
+      <article class="card impact-controls">
+        <div class="card-heading">
+          <div>
+            <span class="section-index">01 <span> / CAMPAIGN ASSUMPTIONS</span></span>
+            <h2>Set your scenario</h2>
+            <p class="card-subtitle">Change the inputs to explore a campaign estimate.</p>
+          </div>
+        </div>
+
+        <div class="threshold-control">
+          <div class="control-heading">
+            <label for="threshold-slider">Churn-risk threshold</label>
+            <output id="threshold-display">{{ "%.2f"|format(meta.threshold * 100) }}%</output>
+          </div>
+          <input id="threshold-slider" type="range" min="0" max="1" step="0.0001" value="{{ meta.threshold }}">
+          <div class="range-labels"><span>Reach more customers</span><span>Target highest risk</span></div>
+          <p>As the threshold changes, precision and recall update using the model's held-out evaluation results.</p>
+        </div>
+
+        <div class="impact-input-grid">
+          <label class="impact-field" for="customer-count">Customers in scope
+            <input id="customer-count" type="number" min="1" max="1000000" step="1" value="1000">
+          </label>
+          <label class="impact-field" for="monthly-bill">Average monthly bill
+            <span class="impact-prefix"><span>$</span><input id="monthly-bill" type="number" min="0" max="100000" step="1" value="75"></span>
+          </label>
+          <label class="impact-field" for="offer-cost">Offer cost per customer
+            <span class="impact-prefix"><span>$</span><input id="offer-cost" type="number" min="0" max="1000000" step="1" value="25"></span>
+          </label>
+          <label class="impact-field" for="success-rate">Offer success rate
+            <span class="impact-suffix"><input id="success-rate" type="number" min="0" max="100" step="1" value="35"><span>%</span></span>
+          </label>
+          <label class="impact-field impact-field--wide" for="months-retained">Revenue months retained per successful save
+            <span class="impact-suffix"><input id="months-retained" type="number" min="1" max="60" step="1" value="12"><span>months</span></span>
+          </label>
+        </div>
+        <div class="assumption-note">
+          <span aria-hidden="true">ⓘ</span>
+          <p>Uses a {{ "%.1f"|format(meta.test_churn_rate * 100) }}% churn rate and precision/recall measured on {{ "{:,}".format(meta.test_metrics.test_rows) }} held-out customers. Offer cost applies to every targeted customer; success rate applies to predicted churners who are correctly identified.</p>
+        </div>
+      </article>
+
+      <aside class="card impact-results">
+        <div class="impact-result-heading">
+          <span class="section-index">02 <span> / ESTIMATED OUTCOME</span></span>
+          <span class="mini-model-icon" aria-hidden="true">✦</span>
+        </div>
+        <h2>Campaign snapshot</h2>
+        <p class="card-subtitle">Directional estimate, not a financial forecast.</p>
+        <div class="net-impact">
+          <span>ESTIMATED NET IMPACT</span>
+          <strong id="net-impact">—</strong>
+          <small id="impact-status">Calculating scenario…</small>
+        </div>
+        <div class="impact-metric-grid">
+          <div><span>Precision</span><strong id="precision-value">—</strong></div>
+          <div><span>Recall</span><strong id="recall-value">—</strong></div>
+          <div><span>Customers targeted</span><strong id="targeted-value">—</strong></div>
+          <div><span>Expected saves</span><strong id="saves-value">—</strong></div>
+          <div><span>Revenue preserved</span><strong id="revenue-value">—</strong></div>
+          <div><span>Campaign cost</span><strong id="cost-value">—</strong></div>
+        </div>
+        <div class="impact-formula">
+          <strong>How this estimate is calculated</strong>
+          <p>Expected saves × monthly bill × retained months − targeted customers × offer cost.</p>
+          <p class="formula-detail">Expected saves use the test-set churn rate, recall and the offer success rate. Precision/recall vary with the threshold.</p>
+        </div>
+        <p class="model-footnote"><span aria-hidden="true">ⓘ</span> This calculator uses historical test-set performance and your assumptions. Real campaign results may differ; validate with a controlled pilot.</p>
+        <p class="impact-error" id="impact-error" role="alert" hidden></p>
+      </aside>
+    </section>
+
+    <footer class="page-footer">
+      <span>ChurnIQ <span class="footer-divider">/</span> Customer intelligence</span>
+      <span>Decision support <span class="footer-divider">·</span> Not financial advice</span>
+    </footer>
+  </main>
+
+  <script>
+    const formInputs = {
+      threshold: document.getElementById('threshold-slider'),
+      customer_count: document.getElementById('customer-count'),
+      monthly_bill: document.getElementById('monthly-bill'),
+      offer_cost: document.getElementById('offer-cost'),
+      success_rate: document.getElementById('success-rate'),
+      months_retained: document.getElementById('months-retained')
+    };
+    const errorBox = document.getElementById('impact-error');
+    let requestNumber = 0;
+    let debounceTimer;
+
+    function currency(value) {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
+    }
+
+    async function updateEstimate() {
+      const currentRequest = ++requestNumber;
+      errorBox.hidden = true;
+      document.getElementById('threshold-display').textContent =
+        (Number(formInputs.threshold.value) * 100).toFixed(1) + '%';
+      const values = Object.fromEntries(
+        Object.entries(formInputs).map(([key, input]) => [key, Number(input.value)])
+      );
+      try {
+        const response = await fetch('/api/impact-estimate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not estimate campaign impact.');
+        if (currentRequest !== requestNumber) return;
+
+        document.getElementById('net-impact').textContent = currency(result.net_impact);
+        document.getElementById('net-impact').classList.toggle('net-impact--negative', result.net_impact < 0);
+        document.getElementById('impact-status').textContent =
+          result.net_impact >= 0 ? 'Estimated value after campaign cost' : 'Estimated cost exceeds preserved revenue';
+        document.getElementById('precision-value').textContent = (result.precision * 100).toFixed(1) + '%';
+        document.getElementById('recall-value').textContent = (result.recall * 100).toFixed(1) + '%';
+        document.getElementById('targeted-value').textContent = Math.round(result.targeted_customers).toLocaleString();
+        document.getElementById('saves-value').textContent = Math.round(result.expected_saves).toLocaleString();
+        document.getElementById('revenue-value').textContent = currency(result.revenue_preserved);
+        document.getElementById('cost-value').textContent = currency(result.campaign_cost);
+      } catch (error) {
+        if (currentRequest !== requestNumber) return;
+        errorBox.textContent = error.message || 'Could not estimate campaign impact.';
+        errorBox.hidden = false;
+      }
+    }
+
+    Object.values(formInputs).forEach((input) => {
+      input.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(updateEstimate, 120);
+      });
+      input.addEventListener('change', updateEstimate);
+    });
+    updateEstimate();
+  </script>
+</body>
+</html>

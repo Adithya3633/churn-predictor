@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Batch scoring — ChurnIQ</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ChurnIQ home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 17.5V12m5 5.5V7m5 10.5v-8m5 8V4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      <span class="brand-name">churn<span>iq</span></span>
+    </a>
+    <div class="topbar-right">
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a class="primary-nav-link" href="/">Single score</a>
+        <a class="primary-nav-link primary-nav-link--active" href="/batch">Batch scoring</a>
+        <a class="primary-nav-link" href="/impact">Business impact</a>
+      </nav>
+      <span class="status-pill"><span></span> Model online</span>
+    </div>
+  </header>
+
+  <main class="dashboard page-dashboard">
+    <section class="page-hero">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-line"></span> RETENTION WORKSPACE</p>
+        <h1>Find your next<br><span>best conversation.</span></h1>
+        <p class="hero-copy">Score a customer list in one pass, sort by churn risk and focus your team where it can make a difference.</p>
+      </div>
+      <div class="hero-model">
+        <span class="model-icon" aria-hidden="true">⇧</span>
+        <div><span class="model-caption">BATCH LIMIT</span><strong>{{ "{:,}".format(max_batch_rows) }} customers</strong></div>
+      </div>
+    </section>
+
+    <section class="batch-layout">
+      <article class="card upload-card">
+        <div class="card-heading">
+          <div>
+            <span class="section-index">01 <span> / UPLOAD CUSTOMERS</span></span>
+            <h2>Bring your customer list</h2>
+            <p class="card-subtitle">Upload a UTF-8 CSV. Files are handled for this request and not retained by the app.</p>
+          </div>
+          <a class="text-link" href="/batch/template.csv" download>Download sample CSV <span aria-hidden="true">↓</span></a>
+        </div>
+
+        <button type="button" class="upload-zone" id="upload-zone">
+          <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+          <span class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <strong id="file-name">Choose a CSV file or drop it here</strong>
+          <span>UTF-8 CSV · up to 5 MB · {{ "{:,}".format(max_batch_rows) }} customer rows</span>
+          <span class="file-button">Browse files</span>
+        </button>
+
+        <div class="privacy-notice">
+          <span aria-hidden="true">ⓘ</span>
+          <p><strong>Public demo:</strong> use synthetic or de-identified data only. Do not upload names, contact details, account numbers or other personal information. The app does not retain uploaded files.</p>
+        </div>
+
+        <div class="requirements">
+          <h3>Required model inputs</h3>
+          <p>Column names must match the sample file. <code>customerID</code> is optional; extra columns such as <code>gender</code>, <code>TotalCharges</code> or <code>Churn</code> are ignored.</p>
+          <div class="column-chips">
+            {% for column in input_columns %}<span>{{ column }}</span>{% endfor %}
+          </div>
+        </div>
+
+        <button type="button" class="primary-button" id="score-button" disabled>
+          <span>Score customer list</span>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <p class="upload-error" id="upload-error" role="alert" hidden></p>
+      </article>
+
+      <aside class="card batch-info-card">
+        <span class="section-index">HOW IT WORKS</span>
+        <h2>From CSV to clear priorities</h2>
+        <ol class="steps-list">
+          <li><span>01</span><div><strong>Upload</strong><p>Use the sample file to match the expected input columns.</p></div></li>
+          <li><span>02</span><div><strong>Review</strong><p>Valid rows are ranked by model-estimated churn probability. Invalid rows are called out.</p></div></li>
+          <li><span>03</span><div><strong>Take it with you</strong><p>Download a compact, ranked CSV for your retention workflow.</p></div></li>
+        </ol>
+        <div class="batch-model-note">
+          <span class="mini-model-icon" aria-hidden="true">✦</span>
+          <div><strong>{{ meta.model_name }}</strong><p>Operating threshold {{ "%.2f"|format(meta.threshold) }} · {{ "{:,}".format(meta.training_rows) }} training customers</p></div>
+        </div>
+        <p class="model-footnote"><span aria-hidden="true">ⓘ</span> A high score is a prioritization signal, not a certainty. Validate context before outreach.</p>
+      </aside>
+    </section>
+
+    <section class="card batch-results-card" id="batch-results" hidden>
+      <div class="results-heading">
+        <div>
+          <span class="section-index">02 <span> / RANKED RESULTS</span></span>
+          <h2>Your risk-ranked customer list</h2>
+          <p class="card-subtitle" id="results-summary"></p>
+        </div>
+        <button type="button" class="secondary-button" id="download-results" disabled>
+          <span aria-hidden="true">↓</span> Download results
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table class="batch-table">
+          <thead><tr><th>Rank</th><th>Customer ID</th><th>Churn risk</th><th>Risk band</th><th>Contract</th><th>Tenure</th><th>Monthly bill</th><th>Status</th></tr></thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+      <details class="invalid-details" id="invalid-details" hidden>
+        <summary id="invalid-summary"></summary>
+        <ul id="invalid-list"></ul>
+      </details>
+      <p class="table-footnote">Showing up to 100 highest-risk valid customers. The downloaded file includes every scored row and every invalid row.</p>
+    </section>
+
+    <footer class="page-footer">
+      <span>ChurnIQ <span class="footer-divider">/</span> Customer intelligence</span>
+      <span>Batch scoring is an estimate; review results before acting.</span>
+    </footer>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById('csv-file');
+    const uploadZone = document.getElementById('upload-zone');
+    const scoreButton = document.getElementById('score-button');
+    const uploadError = document.getElementById('upload-error');
+    const resultsCard = document.getElementById('batch-results');
+    let batchResults = [];
+
+    uploadZone.addEventListener('click', (event) => {
+      if (event.target !== fileInput) fileInput.click();
+    });
+    uploadZone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      uploadZone.classList.add('upload-zone--dragging');
+    });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('upload-zone--dragging'));
+    uploadZone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      uploadZone.classList.remove('upload-zone--dragging');
+      if (event.dataTransfer.files.length) {
+        fileInput.files = event.dataTransfer.files;
+        updateSelectedFile();
+      }
+    });
+    fileInput.addEventListener('change', updateSelectedFile);
+
+    function updateSelectedFile() {
+      const file = fileInput.files[0];
+      document.getElementById('file-name').textContent = file ? file.name : 'Choose a CSV file or drop it here';
+      scoreButton.disabled = !file;
+      uploadError.hidden = true;
+      resultsCard.hidden = true;
+      batchResults = [];
+      document.getElementById('download-results').disabled = true;
+    }
+
+    function textCell(row, value, className) {
+      const cell = document.createElement('td');
+      cell.textContent = value == null ? '—' : value;
+      if (className) cell.className = className;
+      row.appendChild(cell);
+    }
+
+    function renderResults(results) {
+      const body = document.getElementById('results-body');
+      body.replaceChildren();
+      results.slice(0, 100).forEach((item) => {
+        const row = document.createElement('tr');
+        if (item.status === 'Invalid') row.className = 'batch-row--invalid';
+        textCell(row, item.rank || '—', 'rank-cell');
+        textCell(row, item.customer_id);
+        textCell(row, item.churn_probability == null ? '—' : (item.churn_probability * 100).toFixed(1) + '%', 'probability-cell');
+        if (item.risk_level) {
+          const riskCell = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = 'risk-tag risk-tag--' + item.risk_level.toLowerCase();
+          badge.textContent = item.risk_level;
+          riskCell.appendChild(badge);
+          row.appendChild(riskCell);
+        } else {
+          textCell(row, '—');
+        }
+        textCell(row, item.contract || '—');
+        textCell(row, item.tenure === undefined ? '—' : item.tenure);
+        textCell(row, item.monthly_charges === undefined ? '—' : '$' + Number(item.monthly_charges).toFixed(2));
+        textCell(row, item.status, item.status === 'Invalid' ? 'status-invalid' : 'status-valid');
+        body.appendChild(row);
+      });
+    }
+
+    function csvValue(value) {
+      let text = value == null ? '' : String(value);
+      if (/^[\t\r ]*[=+\-@]/.test(text)) text = "'" + text;
+      return '"' + text.replaceAll('"', '""') + '"';
+    }
+
+    scoreButton.addEventListener('click', async () => {
+      if (!fileInput.files.length) return;
+      scoreButton.disabled = true;
+      scoreButton.classList.add('is-loading');
+      scoreButton.querySelector('span').textContent = 'Scoring customers…';
+      uploadError.hidden = true;
+      try {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        const response = await fetch('/api/batch-score', { method: 'POST', body: formData });
+        const output = await response.json();
+        if (!response.ok) throw new Error(output.error || 'The CSV could not be scored.');
+
+        batchResults = output.results;
+        renderResults(batchResults);
+        document.getElementById('results-summary').textContent =
+          output.scored_count.toLocaleString() + ' customers scored · ' +
+          output.invalid_count.toLocaleString() + ' rows need attention';
+        resultsCard.hidden = false;
+        document.getElementById('download-results').disabled = batchResults.length === 0;
+        const invalid = batchResults.filter((item) => item.status === 'Invalid');
+        const invalidDetails = document.getElementById('invalid-details');
+        invalidDetails.hidden = invalid.length === 0;
+        document.getElementById('invalid-summary').textContent = invalid.length + ' invalid row(s) — review before re-upload';
+        const invalidList = document.getElementById('invalid-list');
+        invalidList.replaceChildren();
+        invalid.forEach((item) => {
+          const li = document.createElement('li');
+          li.textContent = 'Row ' + item.row_number + ' (' + item.customer_id + '): ' + item.error;
+          invalidList.appendChild(li);
+        });
+        resultsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (error) {
+        uploadError.textContent = error.message || 'The upload could not be completed.';
+        uploadError.hidden = false;
+      } finally {
+        scoreButton.disabled = !fileInput.files.length;
+        scoreButton.classList.remove('is-loading');
+        scoreButton.querySelector('span').textContent = 'Score customer list';
+      }
+    });
+
+    document.getElementById('download-results').addEventListener('click', () => {
+      const columns = ['rank', 'customer_id', 'churn_probability', 'risk_level', 'will_churn',
+        'contract', 'tenure', 'monthly_charges', 'status', 'row_number', 'error'];
+      const lines = [columns.map(csvValue).join(',')];
+      batchResults.forEach((item) => lines.push(columns.map((column) => csvValue(item[column])).join(',')));
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'churn-risk-ranked.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  </script>
+</body>
+</html>

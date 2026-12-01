@@ -29,6 +29,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from .data import load_dataset
 from .features import AddFeatures
+from .impact import build_threshold_curve
 from .schema import CATEGORICAL, INPUT_COLUMNS, NUMERIC_INPUT, NUMERIC_MODEL
 
 SEED = 42
@@ -92,11 +93,12 @@ def main(data_path, out_dir, report_dir):
 
     # Decision threshold chosen on out-of-fold predictions (never on the test set).
     oof = cross_val_predict(model, X_tr, y_tr, cv=cv, method="predict_proba")[:, 1]
-    thr = best_threshold(y_tr, oof)
+    thr = round(best_threshold(y_tr, oof), 4)
     model.fit(X_tr, y_tr)
 
     proba = model.predict_proba(X_te)[:, 1]
     pred = (proba >= thr).astype(int)
+    threshold_curve, test_churn_rate = build_threshold_curve(y_te, proba, round(thr, 4))
     tn, fp, fn, tp = confusion_matrix(y_te, pred).ravel()
     metrics = {
         "accuracy": round(accuracy_score(y_te, pred), 4),
@@ -158,6 +160,8 @@ def main(data_path, out_dir, report_dir):
         "numeric_ranges": {c: {"min": float(X[c].min()), "max": float(X[c].max())} for c in NUMERIC_INPUT},
         "comparison": results,
         "test_metrics": metrics,
+        "test_churn_rate": round(test_churn_rate, 4),
+        "threshold_curve": threshold_curve,
         "feature_importance": importance,
     }
     joblib.dump(final, out_dir / "churn_model.joblib", compress=3)
